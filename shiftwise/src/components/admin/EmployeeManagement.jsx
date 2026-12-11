@@ -1,15 +1,18 @@
 import { useState, useEffect } from "react";
 import { Search } from "lucide-react";
-import { useAdmin, DP, LC, Pill, Modal, av } from "./AdminStore";
+import { useAdmin, Pill, Modal, av } from "./AdminStore";
 import api from "../../api/axios";
 
-const EF = [["name", "Full name"], ["dept", "Department", 0, DP], ["loc", "Location", 0, LC], ["type", "Contract", 0, ["Full-time", "Part-time", "Casual"]], ["email", "Email", "email"], ["password", "Initial password", "password"], ["status", "Status", 0, ["Active", "On leave", "Inactive"]]];
+const EF = [["name", "Full name"], ["dept", "Work type", 0, []], ["loc", "Location", 0, []], ["type", "Contract", 0, ["Full-time", "Part-time", "Casual"]], ["email", "Email", "email"], ["password", "Initial password", "password"], ["status", "Status", 0, ["Active", "On leave", "Inactive"]]];
 
 export default function EmployeeManagement({ query = "" }) {
-  const { E, S, reload, log, toast } = useAdmin();
-  const [q, setQ] = useState(query), [dept, setDept] = useState("All"), [m, setM] = useState(null); // m = {mode:"add"|"edit"|"view", e}
+  const { E, S, workTypes, locations, configListsLoading, reload, log, toast } = useAdmin();
+  const [q, setQ] = useState(query), [workTypeFilter, setWorkTypeFilter] = useState("All"), [m, setM] = useState(null); // m = {mode:"add"|"edit"|"view", e}
   useEffect(() => setQ(query), [query]);
-  const l = E.filter((e) => (dept === "All" || e.dept === dept) && (e.name + e.code + e.loc + e.email).toLowerCase().includes(q.toLowerCase()));
+  const l = E.filter((e) => (workTypeFilter === "All" || e.dept === workTypeFilter) && (e.name + e.code + e.loc + e.email).toLowerCase().includes(q.toLowerCase()));
+  const workTypeFilterOptions = [...new Set([...workTypes, ...E.map((employee) => employee.dept).filter(Boolean)])];
+  const employeeWorkTypeOptions = m?.e?.dept && !workTypes.includes(m.e.dept) ? [...workTypes, m.e.dept] : workTypes;
+  const employeeLocationOptions = m?.e?.loc && !locations.includes(m.e.loc) ? [...locations, m.e.loc] : locations;
 
   const save = async (o) => {
     if (!o.name.trim()) return toast("Enter a name first");
@@ -47,12 +50,12 @@ export default function EmployeeManagement({ query = "" }) {
       <div className="cd">
         <div className="bar">
           <div className="sb2" style={{ minWidth: 200 }}><Search /><input className="in" placeholder="Search by name, ID or location" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <select className="in" value={dept} onChange={(e) => setDept(e.target.value)}>{["All", ...DP].map((x) => <option key={x}>{x}</option>)}</select>
-          <button className="bt" onClick={() => setM({ mode: "add" })}>+ Add employee</button>
+          <select className="in" aria-label="Filter by work type" value={workTypeFilter} onChange={(e) => setWorkTypeFilter(e.target.value)}>{["All", ...workTypeFilterOptions].map((x) => <option key={x}>{x}</option>)}</select>
+          <button className="bt" disabled={configListsLoading} onClick={() => setM({ mode: "add" })}>+ Add employee</button>
         </div>
         <div className="tw employee-table-wrap">
           <table className="employee-table">
-            <thead><tr><th>Employee</th><th>Department</th><th>Location</th><th>Contract</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Employee</th><th>Work type</th><th>Location</th><th>Contract</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {l.map((e) => (
                 <tr key={e.id}>
@@ -68,8 +71,14 @@ export default function EmployeeManagement({ query = "" }) {
       </div>
 
       {m && m.mode !== "view" && (
-        <Modal key={m.e?.id ?? "new"} title={m.e ? "Edit employee" : "Add employee"} fields={m.e ? EF.filter(([key]) => key !== "password") : EF} onSave={save} onClose={() => setM(null)}
-      init={m.e || { name: "", dept: DP[0], loc: LC[0], type: "Full-time", email: "", password: "", status: "Active" }} />
+        <Modal key={m.e?.id ?? "new"} title={m.e ? "Edit employee" : "Add employee"} onSave={save} onClose={() => setM(null)}
+          init={m.e || { name: "", dept: workTypes[0] || "", loc: locations[0] || "", type: "Full-time", email: "", password: "", status: "Active" }}
+          fields={(m.e ? EF.filter(([key]) => key !== "password") : EF).map(([key, label, inputType, options]) => [
+            key,
+            label,
+            inputType,
+            key === "dept" ? employeeWorkTypeOptions : key === "loc" ? employeeLocationOptions : options,
+          ])} />
       )}
       {m && m.mode === "view" && (
         <div className="md" onClick={(ev) => ev.target === ev.currentTarget && setM(null)}>

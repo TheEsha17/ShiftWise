@@ -28,6 +28,11 @@ const legacyShiftDate = (weekOffset = 0, dayIndex = 0, now = new Date()) => {
   return date;
 };
 
+const isPastShift = (shift, now = new Date()) => {
+  const assignedDate = shift.shiftDate || legacyShiftDate(shift.weekOffset, shift.dayIndex, now);
+  return dateKey(assignedDate) < dateKey(now);
+};
+
 const weekFieldsForDate = (date, now = new Date()) => {
   const actual = new Date(date);
   const baseMonday = mondayUtc(now);
@@ -38,4 +43,4 @@ const weekFieldsForDate = (date, now = new Date()) => {
   };
 };
 
-module.exports = { calendarDate, dateKey, legacyShiftDate, weekFieldsForDate };
+module.exports = { calendarDate, dateKey, legacyShiftDate, isPastShift, weekFieldsForDate };

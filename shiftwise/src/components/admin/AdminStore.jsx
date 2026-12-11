@@ -30,8 +30,9 @@ export const Tabs = ({ opts, cur, on }) => (
   <div className="tabs">{opts.map((o) => <button key={o} className={o === cur ? "on" : ""} onClick={() => on(o)}>{o}</button>)}</div>
 );
 // fields: [key, label, inputType, selectOptions?]
-export function Modal({ title, fields, init, onSave, onClose }) {
+export function Modal({ title, fields, init, onSave, onClose, onCancelShift, cancelConfirmation, cancelling = false }) {
   const [v, setV] = useState(init);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const set = (k, x) => setV((p) => ({ ...p, [k]: x, ...(k === "type" && T[x] ? { s: T[x][0], e: T[x][1] } : {}) }));
   return (
     <div className="md" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -50,7 +51,17 @@ export function Modal({ title, fields, init, onSave, onClose }) {
             )}
           </label>
         ))}
-        <div className="fa"><button className="bt o" onClick={onClose}>Cancel</button><button className="bt" onClick={() => onSave(v)}>Save changes</button></div>
+        <div className="fa">
+          {onCancelShift && !confirmingCancel && <button type="button" className="bt danger" disabled={cancelling} onClick={() => setConfirmingCancel(true)}>Cancel shift</button>}
+          {confirmingCancel ? <>
+            <span className="mut cancel-confirm-text">{cancelConfirmation || "Cancel this shift?"}</span>
+            <button type="button" className="bt o" disabled={cancelling} onClick={() => setConfirmingCancel(false)}>Keep shift</button>
+            <button type="button" className="bt danger" disabled={cancelling} onClick={onCancelShift}>{cancelling ? "Cancelling..." : "Confirm cancellation"}</button>
+          </> : <>
+            <button type="button" className="bt o" disabled={cancelling} onClick={onClose}>Cancel</button>
+            <button type="button" className="bt" disabled={cancelling} onClick={() => onSave(v)}>Save changes</button>
+          </>}
+        </div>
       </div>
     </div>
   );
@@ -67,7 +78,7 @@ const Ctx = createContext(null);
 export const useAdmin = () => useContext(Ctx);
 
 export function AdminProvider({ children }) {
-  const [E, setE] = useState([]), [S, setS] = useState([]), [R, setR] = useState([]), [L, setL] = useState([]), [N, setN] = useState([]), [A, setA] = useState([]), [assignments, setAssignments] = useState([]), [accessRequests, setAccessRequests] = useState([]), [ACT, setACT] = useState([]), [loading, setLoading] = useState(true), [toasts, setToasts] = useState([]);
+  const [E, setE] = useState([]), [S, setS] = useState([]), [R, setR] = useState([]), [L, setL] = useState([]), [N, setN] = useState([]), [A, setA] = useState([]), [assignments, setAssignments] = useState([]), [accessRequests, setAccessRequests] = useState([]), [ACT, setACT] = useState([]), [workTypes, setWorkTypes] = useState(DP), [locations, setLocations] = useState(LC), [configListsLoading, setConfigListsLoading] = useState(true), [loading, setLoading] = useState(true), [toasts, setToasts] = useState([]);
   const log = (t) => setACT((a) => [[t, "Just now", "activity"], ...a].slice(0, 8));
   const toast = (t) => {
     const id = Date.now() + Math.random();
@@ -178,6 +189,19 @@ export function AdminProvider({ children }) {
   };
   useEffect(() => {
     reload();
+    api.get("/settings")
+      .then(({ data }) => {
+        const saved = data.settings.find((setting) => setting.key === "workTypes")?.value;
+        if (Array.isArray(saved)) {
+          setWorkTypes(saved.filter((workType) => typeof workType === "string" && workType.trim()).map((workType) => workType.trim()));
+        }
+        const savedLocations = data.settings.find((setting) => setting.key === "locations")?.value;
+        if (Array.isArray(savedLocations)) {
+          setLocations(savedLocations.filter((location) => typeof location === "string" && location.trim()).map((location) => location.trim()));
+        }
+      })
+      .catch((error) => toast(error.response?.data?.message || "Could not load work and location options."))
+      .finally(() => setConfigListsLoading(false));
     const refresh = () => {
       if (document.visibilityState === "visible") reload(false);
     };
@@ -189,7 +213,7 @@ export function AdminProvider({ children }) {
     };
   }, []);
   return (
-    <Ctx.Provider value={{ E, setE, S, setS, R, setR, L, setL, N, setN, A, assignments, accessRequests, ACT, log, toast, reload, loading }}>
+    <Ctx.Provider value={{ E, setE, S, setS, R, setR, L, setL, N, setN, A, assignments, accessRequests, ACT, workTypes, locations, configListsLoading, setWorkTypes, setLocations, log, toast, reload, loading }}>
       {children}
       <div className="tsw">{toasts.map((x) => <div key={x.id} className="ts">✓ {x.t}</div>)}</div>
     </Ctx.Provider>

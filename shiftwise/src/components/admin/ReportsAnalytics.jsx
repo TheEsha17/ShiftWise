@@ -1,8 +1,9 @@
 import { Users, CalendarCheck, Clock, UserCheck } from "lucide-react";
-import { useAdmin, Bars, hrs, D, T, DP, COL } from "./AdminStore";
+import { useAdmin, Bars, hrs, D, T, COL } from "./AdminStore";
 
 export default function ReportsAnalytics() {
-  const { E, S, L, A } = useAdmin(), ws = S.filter((s) => s.wk === 0);
+  const { E, S, L, A, workTypes } = useAdmin(), ws = S.filter((s) => s.status !== "Inactive" && s.wk === 0);
+  const employeeWorkTypes = [...new Set([...workTypes, ...E.map((employee) => employee.dept).filter(Boolean)])];
   const need = ws.reduce((a, s) => a + s.need, 0), fill = ws.reduce((a, s) => a + s.as.length, 0), hr = ws.reduce((a, s) => a + s.as.length * hrs(s), 0);
   const ty = Object.keys(T).map((k) => [k, ws.filter((s) => s.type === k).reduce((a, s) => a + s.as.length, 0), T[k][2]]), tot = ty.reduce((a, x) => a + x[1], 0) || 1;
   let c = 0; const cg = ty.map((x) => { const a = c; c += (x[1] / tot) * 100; return `${x[2]} ${a}% ${c}%`; }).join(",");
@@ -34,7 +35,7 @@ export default function ReportsAnalytics() {
         </div>
       </div>
       <div className="report-grid">
-        <div className="cd"><h2>Headcount by department</h2><Bars data={DP.map((d, i) => [d, E.filter((e) => e.dept === d).length, COL[i]])} /></div>
+        <div className="cd"><h2>Headcount by work type</h2><Bars data={employeeWorkTypes.map((workType, i) => [workType, E.filter((employee) => employee.dept === workType).length, COL[i % COL.length]])} /></div>
         <div className="cd"><h2>Approved leave days</h2><Bars data={Object.entries(lt).map(([k, v], i) => [k, v, COL[(i + 2) % 3]])} /></div>
       </div>
     </div>

@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { Users, UserCheck, CalendarCheck, Hourglass, UserPlus, CalendarDays, Check, X, Activity } from "lucide-react";
-import { useAdmin, useDecide, RequestRow, Pill, Tabs, Bars, st, DP, T, COL } from "./AdminStore";
+import { useAdmin, useDecide, RequestRow, Pill, Tabs, Bars, st, T, COL } from "./AdminStore";
 
 const IC = { "user-plus": UserPlus, "calendar-days": CalendarDays, "user-check": UserCheck, check: Check, x: X, activity: Activity };
 
 export default function Overview({ go }) {
-  const { E, S, R, L, A, ACT } = useAdmin(), decide = useDecide(), [wf, setWf] = useState("Department");
+  const { E, S, R, L, A, ACT, workTypes } = useAdmin(), decide = useDecide(), [wf, setWf] = useState("Work type");
   const today = new Date();
   const todayKey = today.toISOString().slice(0, 10);
   const todayDay = (today.getDay() + 6) % 7;
-  const ts = S.filter((s) => s.wk === 0 && s.day === todayDay);
+  const ts = S.filter((s) => s.status !== "Inactive" && s.wk === 0 && s.day === todayDay);
   const todayAttendance = A.filter((record) => new Date(record.date).toISOString().slice(0, 10) === todayKey);
   const present = todayAttendance.filter((record) => ["Present", "Late"].includes(record.status)).length;
   const pend = R.filter((r) => r.st === "Pending"), pn = pend.length + L.filter((r) => r.st === "Pending").length;
-  const wfd = wf === "Department" ? DP.map((d, i) => [d, E.filter((e) => e.dept === d).length, COL[i]]) : Object.keys(T).map((k) => [k + " shift", ts.filter((s) => s.type === k).reduce((a, s) => a + s.as.length, 0), T[k][2]]);
+  const employeeWorkTypes = [...new Set([...workTypes, ...E.map((employee) => employee.dept).filter(Boolean)])];
+  const wfd = wf === "Work type" ? employeeWorkTypes.map((workType, i) => [workType, E.filter((employee) => employee.dept === workType).length, COL[i % COL.length]]) : Object.keys(T).map((k) => [k + " shift", ts.filter((s) => s.type === k).reduce((a, s) => a + s.as.length, 0), T[k][2]]);
   const stats = [[Users, "var(--lime)", "Total employees", E.length, "active and on leave"], [UserCheck, "var(--sand)", "Present today", present, `${todayAttendance.length} attendance records`], [CalendarCheck, "var(--lav)", "Active shifts", ts.length, `${ts.reduce((n, s) => n + Math.max(0, s.need - s.as.length), 0)} open slots`], [Hourglass, "var(--coral)", "Pending requests", pn, "awaiting review"]];
   return (
     <>
@@ -30,7 +31,7 @@ export default function Overview({ go }) {
         ))}
       </div>
       <div className="g2">
-        <div className="cd"><div className="hd"><h2>Workforce overview</h2><Tabs opts={["Department", "Shift"]} cur={wf} on={setWf} /></div><Bars data={wfd} /><small className="mut">{wf === "Department" ? "Employees by department" : "Staff assigned today by shift"}</small></div>
+        <div className="cd"><div className="hd"><h2>Workforce overview</h2><Tabs opts={["Work type", "Shift"]} cur={wf} on={setWf} /></div><Bars data={wfd} /><small className="mut">{wf === "Work type" ? "Employees by work type" : "Staff assigned today by shift"}</small></div>
         <div className="cd">
           <div className="hd"><h2>Pending requests</h2><button className="bt o s" onClick={() => go("swaps")}>View all</button></div>
           {pend.slice(0, 3).map((r) => <RequestRow key={r.id} r={r} k="swaps" onDecide={decide} />)}

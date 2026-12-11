@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ShiftWise from "./components/ShiftWise";
 import Login from "./components/Login";

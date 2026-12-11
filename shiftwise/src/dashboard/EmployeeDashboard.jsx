@@ -27,7 +27,7 @@ const NAV = [
   ['overview', 'Overview', LayoutDashboard],
   ['schedule', 'My Schedule', CalendarDays],
   ['available', 'Available Shifts', CalendarPlus],
-  ['swaps', 'Shift Swap Requests', ArrowLeftRight],
+  ['swaps', 'Swap Requests', ArrowLeftRight],
   ['leave', 'Leave & Time Off', Sun],
   ['attendance', 'Attendance', Clock],
   ['notifications', 'Notifications', Bell],

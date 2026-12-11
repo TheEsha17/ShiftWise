@@ -4,9 +4,24 @@ import api from "../../api/axios";
 import { fullDateLabel, localDateKey } from "../../utils/calendarDate";
 
 export default function ShiftAssignments() {
-  const { E, S, assignments, reload, log, toast } = useAdmin(), [f, setF] = useState("All");
-  const l = S.filter((s) => s.dateKey >= localDateKey() && (f === "All" || (f === "Filled" ? s.as.length >= s.need : s.as.length < s.need)));
+  const { E, S, A, assignments, reload, log, toast } = useAdmin(), [f, setF] = useState("Upcoming");
+  const todayKey = localDateKey();
+  const l = S.filter((s) => {
+    if (s.status === "Inactive") return false;
+    const past = s.dateKey < todayKey;
+    if (f === "Past") return past;
+    if (past) return false;
+    if (f === "Filled") return s.as.length >= s.need;
+    if (f === "Open") return s.as.length < s.need;
+    return true;
+  });
+  const pastShift = (shift) => shift.dateKey < todayKey;
   const nm = (i) => E.find((e) => e.id === i)?.name || "Employee";
+  const attendanceFor = (employeeId, dateKey) => A.find((record) =>
+    String(record.employee?._id || record.employee) === String(employeeId) &&
+    record.date &&
+    new Date(record.date).toISOString().slice(0, 10) === dateKey
+  );
   const assign = async (s, id) => {
     const e = E.find((x) => x.id === id);
     if (!e) return;
@@ -45,9 +60,9 @@ export default function ShiftAssignments() {
   };
   return (
     <>
-      <h1>Shift Assignments</h1><p className="sub">Assign people to shifts. Anyone already working an overlapping shift is greyed out.</p>
+      <h1>Shift Assignments</h1><p className="sub">Upcoming shifts can be assigned; past shifts are read-only and show recorded attendance.</p>
       <div className="cd">
-        <div className="hd"><h2>{l.length} shift{l.length === 1 ? "" : "s"}</h2><Tabs opts={["All", "Filled", "Open"]} cur={f} on={setF} /></div>
+        <div className="hd"><h2>{f === "Past" ? "Past shift history" : "Upcoming shifts"} · {l.length}</h2><Tabs opts={["Upcoming", "Filled", "Open", "Past"]} cur={f} on={setF} /></div>
         {l.map((s) => (
           <div className="rw" key={s.id} style={{ "--c": T[s.type][2] }}>
             <div className="dt"><small>{D[s.day].toUpperCase()}</small><div className="ser">{Number(s.dateKey.slice(8, 10))}</div></div>
@@ -55,12 +70,19 @@ export default function ShiftAssignments() {
               <div className="ser">{s.s} – {s.e}</div><small>{fullDateLabel(s.dateKey)} · {s.type} · {s.dept} · {s.loc} · {s.as.length}/{s.need} assigned</small>
               <div className="chips">{s.as.map((i) => {
                 const assignment = assignments.find((row) => row.shift?._id === s.id && row.employee?._id === i && row.status !== "Cancelled");
-                return <span className="cp" key={i}>{nm(i)}{assignment?.status === "Pending" && <button aria-label="Approve shift request" onClick={() => confirm(assignment)}>Approve</button>}<button aria-label="Remove" onClick={() => remove(s, i)}>×</button></span>;
-              })}</div>
+                const attendanceRecord = attendanceFor(i, s.dateKey);
+                const attendanceStatus = attendanceRecord?.status || (pastShift(s) ? "No record" : "Not marked yet");
+                return <span className="cp" key={i}>
+                  <span>{nm(i)}</span>
+                  <span className={`attendance-label${attendanceRecord ? ` attendance-${attendanceStatus.toLowerCase().replace(/\s+/g, "-")}` : ""}`}>{attendanceStatus}</span>
+                  {!pastShift(s) && assignment?.status === "Pending" && <button aria-label="Approve shift request" onClick={() => confirm(assignment)}>Approve</button>}
+                  {!pastShift(s) && <button aria-label={`Remove ${nm(i)} from shift`} onClick={() => remove(s, i)}>×</button>}
+                </span>;
+              })}{!s.as.length && <small className="mut">No employees assigned.</small>}</div>
             </div>
             <div className="ac">
               <Pill s={st(s)} />
-              {s.as.length < s.need && (
+              {!pastShift(s) && s.as.length < s.need && (
                 <select className="in" value="" onChange={(e) => assign(s, e.target.value)}>
                   <option value="">Assign…</option>
                   {E.filter((e) => !s.as.includes(e.id)).map((e) => <option key={e.id} value={e.id} disabled={busy(e, s, S)}>{e.name}{busy(e, s, S) ? " (busy)" : ""}</option>)}
@@ -69,7 +91,7 @@ export default function ShiftAssignments() {
             </div>
           </div>
         ))}
-        {!l.length && <p className="mut">Nothing here. Create shifts in the planner.</p>}
+        {!l.length && <p className="mut">{f === "Past" ? "No past shifts to show." : "No upcoming shifts. Create shifts in the planner."}</p>}
       </div>
     </>
   );

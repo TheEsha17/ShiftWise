@@ -21,6 +21,7 @@ router.post("/",
   validate,
   controller.create
 );
+router.patch("/:id/cancel", authorize("Admin"), controller.cancel);
 router.patch("/:id", authorize("Admin"), [body("shiftDate").optional().isISO8601({ strict: true, strictSeparator: true })], validate, controller.update);
 router.delete("/:id", authorize("Admin"), controller.remove);
 

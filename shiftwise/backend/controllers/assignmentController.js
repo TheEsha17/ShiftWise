@@ -4,7 +4,7 @@ const User = require("../models/User");
 const Notification = require("../models/Notification");
 const notifyAdmins = require("../utils/notifyAdmins");
 const asyncHandler = require("../utils/asyncHandler");
-const { calendarDate, dateKey, legacyShiftDate } = require("../utils/shiftDate");
+const { calendarDate, dateKey, isPastShift, legacyShiftDate } = require("../utils/shiftDate");
 
 const toMinutes = (value) => {
   const [hours, minutes] = value.split(":").map(Number);
@@ -37,6 +37,12 @@ exports.create = asyncHandler(async (req, res) => {
   if (!employeeRecord) return res.status(404).json({ message: "Active employee not found" });
   const shiftRecord = await Shift.findById(shift);
   if (!shiftRecord) return res.status(404).json({ message: "Shift not found" });
+  if (shiftRecord.status === "Inactive") {
+    return res.status(409).json({ message: "This shift is cancelled and cannot be assigned." });
+  }
+  if (isPastShift(shiftRecord)) {
+    return res.status(409).json({ message: "Past shifts cannot receive new assignments." });
+  }
   const dateStart = calendarDate(assignedDate);
   const expectedShiftDate = shiftRecord.shiftDate || legacyShiftDate(shiftRecord.weekOffset, shiftRecord.dayIndex);
   if (dateKey(dateStart) !== dateKey(expectedShiftDate)) {
@@ -101,6 +107,15 @@ exports.update = asyncHandler(async (req, res) => {
   });
   if (locked) return res.status(409).json({ message: "This assignment is locked by a pending shift swap." });
 
+  const existing = await ShiftAssignment.findById(req.params.id).populate("shift");
+  if (!existing) return res.status(404).json({ message: "Assignment not found" });
+  if (existing.shift && isPastShift(existing.shift)) {
+    return res.status(409).json({ message: "Assignments for past shifts cannot be changed." });
+  }
+  if (req.body.status && req.body.status !== "Cancelled" && existing.shift?.status === "Inactive") {
+    return res.status(409).json({ message: "This shift is cancelled and cannot be reassigned." });
+  }
+
   const assignment = await ShiftAssignment.findByIdAndUpdate(
     req.params.id,
     req.body,
@@ -124,6 +139,12 @@ exports.remove = asyncHandler(async (req, res) => {
     swapRequest: { $ne: null },
   });
   if (locked) return res.status(409).json({ message: "This assignment is locked by a pending shift swap." });
+
+  const existing = await ShiftAssignment.findById(req.params.id).populate("shift");
+  if (!existing) return res.status(404).json({ message: "Assignment not found" });
+  if (existing.shift && isPastShift(existing.shift)) {
+    return res.status(409).json({ message: "Assignments for past shifts cannot be changed." });
+  }
 
   const assignment = await ShiftAssignment.findByIdAndUpdate(
     req.params.id,

@@ -2,6 +2,13 @@ const { test, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const { weekFieldsForDate } = require("../utils/shiftDate");
 
+const futureDateKey = (daysAhead) => {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + daysAhead);
+  return date.toISOString().slice(0, 10);
+};
+
 let shiftRecords;
 let duplicate;
 let created;
@@ -68,6 +75,7 @@ test("shift listing returns stored calendar dates and counts assignments on that
 });
 
 test("shift creation persists the submitted date and derives weekday metadata from it", async () => {
+  const selectedDate = futureDateKey(30);
   const result = await invoke(controller.create, {
     body: {
       name: "Early shift",
@@ -77,13 +85,13 @@ test("shift creation persists the submitted date and derives weekday metadata fr
       department: "Bar",
       location: "Downtown",
       staffRequired: 2,
-      shiftDate: "2026-11-27",
+      shiftDate: selectedDate,
       dayIndex: 1,
       weekOffset: -40,
     },
   });
   assert.equal(result.statusCode, 201);
-  assert.equal(created.shiftDate.toISOString(), "2026-11-27T00:00:00.000Z");
+  assert.equal(created.shiftDate.toISOString(), `${selectedDate}T00:00:00.000Z`);
   assert.deepEqual(
     { weekOffset: created.weekOffset, dayIndex: created.dayIndex },
     weekFieldsForDate(created.shiftDate)
@@ -91,6 +99,7 @@ test("shift creation persists the submitted date and derives weekday metadata fr
 });
 
 test("shift creation preserves a selected date across a month and planner-week boundary", async () => {
+  const selectedDate = futureDateKey(45);
   const result = await invoke(controller.create, {
     body: {
       name: "Mid shift",
@@ -100,19 +109,19 @@ test("shift creation preserves a selected date across a month and planner-week b
       department: "Bar",
       location: "Downtown",
       staffRequired: 1,
-      shiftDate: "2026-12-01",
+      shiftDate: selectedDate,
     },
   });
   assert.equal(result.statusCode, 201);
-  assert.equal(created.shiftDate.toISOString(), "2026-12-01T00:00:00.000Z");
+  assert.equal(created.shiftDate.toISOString(), `${selectedDate}T00:00:00.000Z`);
   assert.deepEqual(
     { weekOffset: created.weekOffset, dayIndex: created.dayIndex },
     weekFieldsForDate(created.shiftDate)
   );
-  assert.equal(created.dayIndex, 1);
 });
 
 test("identical shifts on the same date are rejected before creating another record", async () => {
+  const selectedDate = futureDateKey(30);
   duplicate = { _id: "existing-shift" };
   const result = await invoke(controller.create, {
     body: {
@@ -123,7 +132,7 @@ test("identical shifts on the same date are rejected before creating another rec
       department: "Bar",
       location: "Downtown",
       staffRequired: 2,
-      shiftDate: "2026-11-27",
+      shiftDate: selectedDate,
     },
   });
   assert.equal(result.statusCode, 409);

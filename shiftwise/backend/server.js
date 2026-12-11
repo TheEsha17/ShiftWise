@@ -26,6 +26,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/employees", require("./routes/employeeRoutes"));
 app.use("/api/shifts", require("./routes/shiftRoutes"));
 app.use("/api/assignments", require("./routes/assignmentRoutes"));
+app.use("/api/schedules", require("./routes/scheduleRoutes"));
 app.use("/api/requests", require("./routes/requestRoutes"));
 app.use("/api/swaps", require("./routes/swapRoutes"));
 app.use("/api/leaves", require("./routes/leaveRoutes"));
