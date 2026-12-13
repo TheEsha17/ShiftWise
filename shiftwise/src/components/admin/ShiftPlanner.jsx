@@ -14,6 +14,9 @@ export default function ShiftPlanner() {
   const weekStart = addDateKeyDays(mondayDateKey(todayKey), wo * 7);
   const weekEnd = addDateKeyDays(weekStart, 6);
   const scheduleStart = weekStart < todayKey ? todayKey : weekStart;
+  const hasShiftsToSuggest = S.some((shift) =>
+    shift.dateKey >= scheduleStart && shift.dateKey <= weekEnd && shift.status === "Active"
+  );
   const dateOptions = D.map((_, dayIndex) => {
     const value = displayedWeekdayDateKey(wo, dayIndex);
     return { value, label: fullDateLabel(value) };
@@ -194,7 +197,14 @@ export default function ShiftPlanner() {
                 <b>{suggestion.employeeName}</b>
               </div>
             ))}
-            {!generation.suggestions.length && !generation.unfilled.length && <p className="mut">No unassigned staff slots were found for this week.</p>}
+            {!generation.suggestions.length && !generation.unfilled.length && (
+              hasShiftsToSuggest
+                ? <p className="mut">No unassigned staff slots were found for this week.</p>
+                : <div>
+                  <p className="mut">No shifts are scheduled for this week yet. Add a shift first, then schedule suggestions can assign your employees to its open slots.</p>
+                  <button className="bt" onClick={() => { setGeneration(null); setM({}); }}>Create a shift</button>
+                </div>
+            )}
             {!!generation.unfilled.length && <>
               <h3>Still needs coverage</h3>
               {generation.unfilled.map((shift) => (
