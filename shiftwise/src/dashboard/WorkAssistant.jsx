@@ -37,7 +37,7 @@ export default function WorkAssistant() {
         </button>
       </div>
       {open && <>
-        <p className="ai-intro">Ask about upcoming shifts, this or next week’s hours, or attendance. Answers use your ShiftWise records and built-in rules only—no external AI service—and won’t submit or change requests.</p>
+        <p className="ai-intro">Need help with your schedule? Ask about your shifts, scheduled hours, or attendance.</p>
         <div className="ai-messages" aria-live="polite">
           {!messages.length && <p className="ai-empty">Try “How many hours am I scheduled this week?” or “How many hours am I scheduled next week?”</p>}
           {messages.map((message, index) => (
