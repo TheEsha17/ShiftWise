@@ -1,5 +1,9 @@
 require("dotenv").config();
+const dns = require("node:dns");
 
+if (process.env.USE_CUSTOM_DNS === "true") {
+    dns.setServers(["8.8.8.8", "8.8.4.4"]);
+}
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -35,6 +39,7 @@ app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/settings", require("./routes/settingRoutes"));
 app.use("/api/dashboard", require("./routes/dashboardRoutes"));
 app.use("/api/access-requests", require("./routes/accessRequestRoutes"));
+app.use("/api/employee-assistant", require("./routes/employeeAssistantRoutes"));
 
 app.use(notFound);
 app.use(errorHandler);

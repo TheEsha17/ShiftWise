@@ -5,6 +5,9 @@ import { Pill, Modal, Empty, ShiftCard } from './ui';
 import api from '../api/axios';
 import { unreadSwapNotificationCounts } from './notificationCounts';
 import { dateKeyFromValue } from '../utils/calendarDate';
+import WorkAssistant from './WorkAssistant';
+import ShiftSwapAssistant from './ShiftSwapAssistant';
+import LeavePlanner from './LeavePlanner';
 
 const D = { weekday: 'short', day: 'numeric', month: 'short' };
 const lbl = (s) => s
@@ -70,6 +73,7 @@ export function Schedule({ s }) {
   return (
     <>
       <Cal s={s} />
+      <WorkAssistant s={s} />
       <section className="card">
         <div className="ch"><h2>All upcoming shifts</h2>
           <select value={f} onChange={(e) => setF(e.target.value)} aria-label="Filter by type"><option>All</option>{Object.values(TYPES).map((t) => <option key={t.label}>{t.label}</option>)}</select></div>
@@ -178,7 +182,9 @@ export function Swaps({ s }) {
     }
   };
   return (
-    <section className="card">
+    <>
+      <ShiftSwapAssistant s={s} />
+      <section className="card">
       <div className="ch"><div className="tabs">{[['mine', 'My requests', outgoingUnread], ['in', 'Incoming', incomingUnread]].map(([k, l, count]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{count > 0 && <em className="swap-notif-count" aria-label={`${count} unread swap notifications`}>{count}</em>}</button>)}</div>
         <button className="btn p" onClick={() => {
           setF({ shift: '', target: '' });
@@ -225,18 +231,25 @@ export function Swaps({ s }) {
           {formError && <p className="err">{formError}</p>}
           <button className="btn p wide" type="submit">Send request</button>
         </form></Modal>}
-    </section>
+      </section>
+    </>
   );
 }
 
-const TOTAL = 21;
 export function Leave({ s }) {
   const [m, setM] = useState(false);
   const [f, setF] = useState({ type: 'Annual leave', from: '', to: '', reason: '' });
   const [er, setEr] = useState({});
   const used = s.leaves.filter((l) => l.type === 'Annual leave' && l.status === 'Approved').reduce((n, l) => n + Math.round((l.to - l.from) / 864e5) + 1, 0);
+  const total = s.profile?.leaveBalance ?? 21;
+  const remaining = Math.max(0, total - used);
   const upc = s.leaves.filter((l) => l.status === 'Approved' && l.to >= TODAY);
   const close = () => { setM(false); setEr({}); setF({ type: 'Annual leave', from: '', to: '', reason: '' }); };
+  const useSuggestedDates = ({ type, startDate, endDate }) => {
+    setF((current) => ({ ...current, type, from: startDate, to: endDate, reason: '' }));
+    setEr({});
+    setM(true);
+  };
   const submit = async (e) => {
     e.preventDefault();
     const x = {};
@@ -265,11 +278,12 @@ export function Leave({ s }) {
   return (
     <>
       <div className="two">
-        <section className="card bal"><small>Remaining leave</small><b>{TOTAL - used}<span> / {TOTAL} days</span></b>
-          <div className="bar"><i style={{ width: `${((TOTAL - used) / TOTAL) * 100}%` }} /></div>
+        <section className="card bal"><small>Remaining leave</small><b>{remaining}<span> / {total} days</span></b>
+          <div className="bar"><i style={{ width: `${total ? (remaining / total) * 100 : 0}%` }} /></div>
           <button className="btn p" onClick={() => setM(true)}><Plus size={15} />Apply for leave</button></section>
         <section className="card"><div className="ch"><h2>Upcoming approved</h2></div>{upc.length ? upc.map(row) : <Empty text="No approved leave coming up." />}</section>
       </div>
+      <LeavePlanner s={s} onChooseDates={useSuggestedDates} />
       <section className="card"><div className="ch"><h2>Leave history</h2></div>{s.leaves.map(row)}</section>
       {m && <Modal title="Apply for leave" onClose={close}>
         <form onSubmit={submit} noValidate>
