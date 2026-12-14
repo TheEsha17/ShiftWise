@@ -1,3 +1,4 @@
+// Displays a real-time workforce overview with employee statistics, today's shifts, attendance, pending requests, workforce charts, and recent activity.
 import { useState } from "react";
 import { Users, UserCheck, CalendarCheck, Hourglass, UserPlus, CalendarDays, Check, X, Activity } from "lucide-react";
 import { useAdmin, useDecide, RequestRow, Pill, Tabs, Bars, st, T, COL } from "./AdminStore";

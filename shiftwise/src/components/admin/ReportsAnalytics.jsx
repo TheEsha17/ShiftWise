@@ -1,3 +1,4 @@
+// Generates weekly workforce analytics showing headcount, shift fill rate, scheduled hours, attendance trends, shift distribution, and approved leave statistics.
 import { Users, CalendarCheck, Clock, UserCheck } from "lucide-react";
 import { useAdmin, Bars, hrs, D, T, COL } from "./AdminStore";
 

@@ -1,3 +1,4 @@
+// Manages employee shift assignments with availability checks, approval and removal actions, attendance tracking, and upcoming or past shift filters.
 import { useState } from "react";
 import { useAdmin, Pill, Tabs, st, busy, D, T } from "./AdminStore";
 import api from "../../api/axios";
