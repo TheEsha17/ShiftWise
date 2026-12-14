@@ -20,21 +20,21 @@ export default function EmployeeManagement({ query = "" }) {
     try {
       const payload = {
         fullName: o.name.trim(),
-        department: o.dept,
-        location: o.loc,
         contract: o.type,
         email: o.email.trim(),
         employmentStatus: o.status,
       };
       if (o.password) payload.password = o.password;
       if (m.e) {
+        payload.department = o.dept;
+        payload.location = o.loc;
         await api.patch(`/employees/${m.e.id}`, payload);
         log(`Updated details for ${o.name}`);
         toast("Employee updated");
       } else {
         if (!o.password || o.password.length < 6) return toast("Set an initial password of at least 6 characters.");
         await api.post("/employees", payload);
-        log(`${o.name} added to the ${o.dept} team`);
+        log(`${o.name} added as an employee`);
         toast("Employee added");
       }
       await reload();
@@ -73,8 +73,8 @@ export default function EmployeeManagement({ query = "" }) {
 
       {m && m.mode !== "view" && (
         <Modal key={m.e?.id ?? "new"} title={m.e ? "Edit employee" : "Add employee"} onSave={save} onClose={() => setM(null)}
-          init={m.e || { name: "", dept: workTypes[0] || "", loc: locations[0] || "", type: "Full-time", email: "", password: "", status: "Active" }}
-          fields={(m.e ? EF.filter(([key]) => key !== "password") : EF).map(([key, label, inputType, options]) => [
+          init={m.e || { name: "", type: "Full-time", email: "", password: "", status: "Active" }}
+          fields={(m.e ? EF.filter(([key]) => key !== "password") : EF.filter(([key]) => key !== "dept" && key !== "loc")).map(([key, label, inputType, options]) => [
             key,
             label,
             inputType,
