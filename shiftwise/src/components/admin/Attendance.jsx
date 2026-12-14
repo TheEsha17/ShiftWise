@@ -1,3 +1,4 @@
+// Displays daily attendance records with present, late, and absent statistics, status filters, and employee shift details.
 import { useState } from "react";
 import { Check, Clock, UserX } from "lucide-react";
 import { useAdmin, attendance, Pill, Tabs, av } from "./AdminStore";

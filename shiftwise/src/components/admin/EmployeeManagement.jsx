@@ -1,3 +1,4 @@
+// Manages employee records with search, work type filtering, add, view, edit, and API-based data updates.
 import { useState, useEffect } from "react";
 import { Search } from "lucide-react";
 import { useAdmin, Pill, Modal, av } from "./AdminStore";

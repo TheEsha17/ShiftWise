@@ -1,3 +1,4 @@
+// Main admin dashboard that manages page navigation, notifications, theme switching, employee search, and secure logout.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LayoutDashboard, Users, CalendarDays, UserCheck, Repeat, Sun, Clock, BarChart3, Bell, Settings as SettingsIcon, LogOut, Search, ChevronDown, SunMoon, UserRoundPlus } from "lucide-react";

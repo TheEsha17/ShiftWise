@@ -1,3 +1,4 @@
+// Displays admin notifications with All and Unread filters and allows marking individual or all notifications as read.
 import { useState } from "react";
 import { useAdmin, Tabs } from "./AdminStore";
 import api from "../../api/axios";

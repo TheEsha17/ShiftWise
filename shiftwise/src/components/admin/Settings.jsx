@@ -1,3 +1,4 @@
+// Manages admin preferences and dynamically adds, renames, removes, and saves work types and locations through the API.
 import { useEffect, useState } from "react";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { useAdmin } from "./AdminStore";
